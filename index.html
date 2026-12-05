@@ -1,0 +1,785 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data:; frame-src https://www.youtube-nocookie.com; connect-src 'self'; manifest-src 'self'; worker-src 'self'; base-uri 'none'; form-action 'none'; object-src 'none'">
+<meta name="referrer" content="strict-origin-when-cross-origin">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#12372a">
+<meta name="mobile-web-app-capable" content="yes">
+<title>Comer saludable</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700;800&family=Barlow:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE everyday: a kitchen companion used with one hand, often while cooking
+   IDEA the plate of the day as a card deck; every meal you log is a point earned
+   COLOUR deep green bars, green actions, terracotta for protein, teal for calories, amber for XP
+   TYPE Barlow Condensed numbers and titles + Barlow text (same family as Fuerza ciclista)
+   LAYOUT tuned for ~412 x 915 css px: app bar, scrolling view, fixed bottom nav, bottom sheet */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#08130e);--ink:light-dark(#10201a,#e8f1ec);--mute:light-dark(#566a60,#93a89d);--card:light-dark(#f4f8f5,#0f1f18);--line:light-dark(#d9e4dd,#1d3529);--deep:#12372a;--green:#1f9d55;--prot:#c2410c;--kcal:#0e7490;--xp:#b45309;--red:#d23a55}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+*{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.45 Barlow,Roboto,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3,.cn{font-family:"Barlow Condensed","Roboto Condensed",Roboto,sans-serif}
+button,input,select,textarea{font:inherit;color:inherit}
+button{cursor:pointer}
+.bar{position:sticky;top:0;z-index:4;background:var(--deep);color:#fff;padding:calc(env(safe-area-inset-top,0px) + 10px) 16px 10px;display:flex;align-items:center;gap:12px}
+.bar h1{margin:0;font-size:24px;line-height:1.05;flex:1}
+.bar small{display:block;font:500 13px Barlow,Roboto,sans-serif;color:#a8d5bd}
+.lvl{display:flex;align-items:center;gap:8px;background:none;border:0;color:#fff;padding:0;text-align:right}
+.lvl b{display:block;font:700 18px/1 "Barlow Condensed",sans-serif}
+.lvl span{display:block;font-size:11px;color:#a8d5bd}
+.ring{width:44px;height:44px;flex:none}
+main{padding:14px 16px calc(96px + env(safe-area-inset-bottom,0px))}
+nav.tabs{position:fixed;left:0;right:0;bottom:0;z-index:5;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));background:var(--bg);border-top:1px solid var(--line);padding-bottom:env(safe-area-inset-bottom,0px)}
+nav.tabs button{border:0;background:none;padding:8px 0 10px;min-height:62px;display:flex;flex-direction:column;align-items:center;gap:2px;font-size:12px;color:var(--mute)}
+nav.tabs svg{width:24px;height:24px}
+nav.tabs button[aria-selected=true]{color:var(--green);font-weight:600}
+.dnav{display:grid;grid-template-columns:44px minmax(0,1fr) 44px;align-items:center;gap:6px;margin-bottom:10px}
+.dnav button{height:44px;border-radius:12px;border:1px solid var(--line);background:var(--card);font-size:20px}
+.dnav div{text-align:center;line-height:1.15}
+.dnav b{display:block;font:700 20px "Barlow Condensed",sans-serif}
+.dnav span{font-size:13px;color:var(--mute)}
+.dnav span a{color:var(--green);font-weight:600;text-decoration:none;margin-left:6px}
+.note{background:var(--card);border:1px solid var(--line);border-left:4px solid var(--green);border-radius:12px;padding:10px 12px;margin:0 0 12px;font-size:14px}
+.note.warn{border-left-color:var(--xp)}
+.kp{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-bottom:12px}
+.kp>div{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:10px 12px}
+.kp b{font:700 24px/1 "Barlow Condensed",sans-serif}
+.kp small{font-size:13px;color:var(--mute)}
+.kp .lab{display:block;font-size:12px;color:var(--mute);margin-bottom:4px}
+.meter{height:8px;border-radius:4px;background:var(--line);margin-top:8px;overflow:hidden}
+.meter i{display:block;height:100%;border-radius:4px;background:var(--c,var(--green));transition:width .3s}
+.meal{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:12px;margin-bottom:10px}
+.meal.ok{border-color:color-mix(in srgb,var(--green) 55%,var(--line))}
+.meal.sk{opacity:.72}
+.mh{display:flex;justify-content:space-between;gap:8px;font-size:12px;color:var(--mute);text-transform:uppercase;letter-spacing:.04em;font-weight:600}
+.mt{display:block;width:100%;text-align:left;background:none;border:0;padding:4px 0 2px;font:700 21px/1.15 "Barlow Condensed",sans-serif}
+.mt::after{content:" ›";color:var(--mute);font-weight:400}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin:4px 0 8px}
+.chip{display:inline-flex;align-items:center;gap:4px;font-size:13px;padding:2px 8px;border-radius:999px;background:var(--bg);border:1px solid var(--line);white-space:nowrap}
+.chip.p{color:var(--prot);border-color:color-mix(in srgb,var(--prot) 45%,var(--line));font-weight:600}
+.chip.p.hi{background:var(--prot);color:#fff;border-color:var(--prot)}
+.chip.st{background:var(--green);color:#fff;border-color:var(--green);font-weight:600}
+.chip.st.sk{background:var(--mute);border-color:var(--mute)}
+.acts{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
+.btn{min-height:44px;border-radius:12px;border:1px solid var(--line);background:var(--bg);font-weight:600;font-size:15px;padding:6px 8px}
+.btn.pri{background:var(--green);color:#fff;border-color:var(--green)}
+.btn.dk{background:var(--deep);color:#fff;border-color:var(--deep)}
+.btn.big{min-height:56px;font-size:17px;width:100%}
+.btn.ghost{background:none}
+.btn.sm{min-height:36px;font-size:14px}
+.btn.red{color:var(--red);border-color:color-mix(in srgb,var(--red) 50%,var(--line))}
+.r2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.water{display:flex;align-items:center;gap:10px;background:var(--card);border:1px solid var(--line);border-radius:16px;padding:10px 12px;margin-bottom:10px}
+.water .wl{flex:1;font-weight:600}
+.water .wl small{display:block;font-weight:400;color:var(--mute);font-size:13px}
+.bot{width:52px;height:52px;border-radius:12px;border:1px solid var(--line);background:var(--bg);display:grid;place-items:center}
+.bot svg{width:26px;height:26px;color:var(--mute)}
+.bot[aria-pressed=true]{background:var(--kcal);border-color:var(--kcal)}
+.bot[aria-pressed=true] svg{color:#fff}
+.sec{margin:18px 0 8px;font:700 19px "Barlow Condensed",sans-serif;display:flex;justify-content:space-between;align-items:baseline}
+.sec small{font:400 13px Barlow,sans-serif;color:var(--mute)}
+.list{display:flex;flex-direction:column;gap:8px}
+.row{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:10px;align-items:center;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:10px 12px;min-height:60px;text-align:left;width:100%}
+.row .t1{display:block;font:700 18px/1.15 "Barlow Condensed",sans-serif}
+.row .t2{display:block;font-size:13px;color:var(--mute);margin-top:2px}
+.row .rt{text-align:right;font-size:13px;color:var(--mute);line-height:1.3}
+.row .rt b{display:block;color:var(--prot);font:700 18px "Barlow Condensed",sans-serif}
+.row[aria-pressed=true]{border-color:var(--green);box-shadow:inset 0 0 0 1px var(--green)}
+.seg{display:flex;gap:6px;overflow-x:auto;margin-bottom:10px;padding-bottom:2px;scrollbar-width:none}
+.seg button{flex:none;border:1px solid var(--line);background:var(--card);border-radius:999px;min-height:38px;padding:4px 14px;font-size:14px}
+.seg button[aria-pressed=true]{background:var(--deep);color:#fff;border-color:var(--deep)}
+.search{width:100%;min-height:46px;border-radius:12px;border:1px solid var(--line);background:var(--card);padding:8px 12px;margin-bottom:10px}
+.tbl{width:100%;border-collapse:collapse;font-size:14px;background:var(--card);border:1px solid var(--line);border-radius:12px;overflow:hidden}
+.tbl th,.tbl td{padding:8px 10px;border-bottom:1px solid var(--line);text-align:left;vertical-align:top}
+.tbl th{font-size:12px;color:var(--mute);font-weight:600}
+.tbl td.n{text-align:right;white-space:nowrap}
+.tbl td.p{color:var(--prot);font-weight:600}
+.tbl tr:last-child td{border-bottom:0}
+.cap{font-size:13px;color:var(--mute);margin:6px 0 14px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px;margin-bottom:8px}
+.card h3{margin:0 0 4px;font-size:19px}
+.card p{margin:0;font-size:14px}
+.hz{display:flex;gap:8px;margin-bottom:8px}
+.hz .btn{flex:1}
+.lg{display:flex;justify-content:space-between;gap:8px;align-items:center;font-size:14px;padding:8px 0;border-bottom:1px solid var(--line)}
+.lg:last-child{border-bottom:0}
+.lg b{font-weight:600}
+.lg small{color:var(--mute);display:block}
+.lg .x{border:0;background:none;color:var(--mute);font-size:20px;width:36px;height:36px}
+.badge{display:inline-block;font:700 12px Barlow,sans-serif;color:var(--xp);background:color-mix(in srgb,var(--xp) 14%,transparent);border-radius:6px;padding:1px 6px}
+.week{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px;margin-bottom:12px}
+.week button{border:1px solid var(--line);background:var(--card);border-radius:10px;padding:6px 0;line-height:1.1;font-size:12px;color:var(--mute)}
+.week button b{display:block;font:700 17px "Barlow Condensed",sans-serif;color:var(--ink)}
+.week button.on{background:var(--green);border-color:var(--green);color:#e5f6ec}
+.week button.on b{color:#fff}
+.week button.cm{background:color-mix(in srgb,var(--xp) 22%,var(--card));border-color:var(--xp)}
+.week button.cur{box-shadow:inset 0 0 0 2px var(--deep)}
+:root .week button.cur{outline:0}
+.ta{width:100%;min-height:110px;border-radius:12px;border:1px solid var(--line);background:var(--card);padding:10px;font:13px ui-monospace,monospace}
+#sh{position:fixed;inset:0;z-index:10;display:none}
+#sh.open{display:block}
+#sh .bk{position:absolute;inset:0;background:rgba(0,0,0,.45)}
+#sh .pn{position:absolute;left:0;right:0;bottom:0;max-height:92vh;overflow-y:auto;background:var(--bg);border-radius:20px 20px 0 0;padding:6px 16px calc(20px + env(safe-area-inset-bottom,0px))}
+#sh .gr{width:44px;height:5px;border-radius:3px;background:var(--line);margin:4px auto 8px}
+#sh .hd{display:flex;align-items:flex-start;gap:8px;margin-bottom:6px}
+#sh .hd h2{margin:0;font-size:26px;line-height:1.05;flex:1}
+#sh .hd button{border:0;background:var(--card);border-radius:50%;width:40px;height:40px;font-size:20px;flex:none}
+#sh h3{margin:16px 0 6px;font-size:18px}
+#sh ul,#sh ol{margin:0;padding-left:22px}
+#sh li{margin:3px 0}
+.vbox{margin:8px 0}
+.vfr{position:relative;width:100%;aspect-ratio:16/9;border-radius:12px;overflow:hidden;background:#000}
+.vfr.sh{aspect-ratio:9/16;max-width:300px;margin:0 auto}
+.vfr iframe{position:absolute;inset:0;width:100%;height:100%;border:0}
+.vbtn{color:inherit;text-decoration:none;display:flex;align-items:center;gap:10px;width:100%;text-align:left;border:1px solid var(--line);background:var(--card);border-radius:12px;min-height:52px;padding:6px 12px;margin-bottom:6px;font-weight:600}
+.vbtn svg{width:28px;height:28px;color:var(--red);flex:none}
+.vmsg{font-size:13px;color:var(--mute);margin:4px 0}
+.vact{display:flex;gap:12px;flex-wrap:wrap;font-size:14px;margin:4px 0 0}
+.vact a,.vact button{color:var(--green);font-weight:600;background:none;border:0;padding:4px 0;text-decoration:none}
+.vchg input{width:100%;min-height:44px;border-radius:10px;border:1px solid var(--line);background:var(--card);padding:6px 10px;margin:6px 0}
+.rng{width:100%;accent-color:var(--green)}
+.fx label{display:flex;justify-content:space-between;font-weight:600}
+.opts{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0}
+.opts button{border:1px solid var(--line);background:var(--card);border-radius:999px;min-height:40px;padding:4px 12px;font-size:14px}
+.opts button[aria-pressed=true]{background:var(--deep);color:#fff;border-color:var(--deep)}
+.timer{text-align:center;font:800 64px/1 "Barlow Condensed",sans-serif;margin:8px 0;color:var(--kcal)}
+.step{font-size:12px;color:var(--mute);font-weight:600;text-transform:uppercase;letter-spacing:.05em}
+#toast{position:fixed;left:50%;top:calc(76px + env(safe-area-inset-top,0px));transform:translateX(-50%) translateY(-12px);z-index:20;background:var(--deep);color:#fff;padding:10px 16px;border-radius:12px;font-weight:600;opacity:0;pointer-events:none;transition:all .25s;max-width:90vw;text-align:center}
+#toast.on{opacity:1;transform:translateX(-50%) translateY(0)}
+#toast .xpb{color:#fcd34d}
+.empty{text-align:center;color:var(--mute);font-size:14px;padding:14px}
+.done{background:linear-gradient(135deg,var(--deep),#1f6b47);color:#fff;border-radius:16px;padding:12px 14px;margin-bottom:10px}
+.done b{font:700 20px "Barlow Condensed",sans-serif;display:block}
+.done span{font-size:14px;color:#cdebdc}
+@media (min-width:700px){main{max-width:640px;margin:0 auto}#sh .pn{max-width:640px;margin:0 auto}}
+
+</style>
+</head>
+<body>
+<header class="bar" id="bar"></header>
+<main id="view"></main>
+<nav class="tabs" id="nav" aria-label="Secciones"></nav>
+<div id="sh" role="dialog" aria-modal="true"><div class="bk"></div><div class="pn"><div class="gr"></div><div id="shc"></div></div></div>
+<div id="toast" role="status" aria-live="polite"></div>
+<script>
+// ===== Datos del plan (kcal y proteína calculados en el plan de 14 días) =====
+const START_DEFAULT = '2026-12-07';
+const GOAL_P = 135, GOAL_K = 1750;
+const SLOTS = [
+  ['d', 'Desayuno', '6:00–7:00'],
+  ['a', 'Almuerzo', '12:00–13:00'],
+  ['m', 'Merienda', '16:00'],
+  ['c', 'Cena', '19:00–19:30']
+];
+const SLOTN = { d: 'Desayuno', a: 'Almuerzo', m: 'Merienda', c: 'Cena' };
+const FRUTA = { k: 75, p: 1 };
+
+// R[id] = n nombre, s momento, k kcal, p proteína (g), t minutos, ing, pasos, vr (si no tienes…), v videos [id, título, short]
+const R = {
+  D1: { n: 'Huevos con arepa', s: 'd', k: 465, p: 26, t: 10,
+    ing: ['3 huevos', '1 arepa delgada', '30 g de queso (2 tajadas)', '1 fruta', 'Café negro o tinto sin azúcar'],
+    pasos: ['Calienta la arepa en sartén o tostadora, 3 minutos por lado.', 'Bate los 3 huevos con sal y revuélvelos en sartén antiadherente a fuego medio, sin aceite, 2–3 minutos.', 'Pon el queso sobre la arepa caliente.', 'Acompaña con la fruta y el café.'],
+    vr: ['Sin arepa: 1 tajada de pan integral.', 'Sin queso: 2 tajadas de pechuga de pavo.', 'Sin fruta: 100 g de yogur griego.'],
+    v: [['w49tD15QRVk', 'Huevos con arepa, estilo colombiano']] },
+  D2: { n: 'Avena nocturna', s: 'd', k: 392, p: 28, t: 5,
+    ing: ['40 g de avena en hojuelas (4 cucharadas colmadas)', '250 ml de leche descremada', '150 g de yogur griego natural', '½ banano', 'Canela al gusto'],
+    pasos: ['La noche anterior: en un frasco mezcla la avena, la leche, el yogur y la canela.', 'Tapa y deja en la nevera toda la noche.', 'En la mañana agrega el ½ banano en rodajas.'],
+    vr: ['Sin leche: agua y 50 g más de yogur griego.', 'Sin banano: 1 fruta picada.', 'Si la prefieres caliente: cocina la avena con la leche 3 minutos y mezcla el yogur al final.'],
+    v: [['cBrdBmI8Ihg', 'Avena trasnochada con yogur griego']] },
+  D3: { n: 'Calentado', s: 'd', k: 503, p: 28, t: 10,
+    ing: ['3 huevos', '½ taza de frijoles cocidos (del domingo)', '1 cucharada de hogao', '1 arepa delgada', '1 fruta'],
+    pasos: ['Calienta los frijoles en sartén con el hogao, 3 minutos.', 'Aparte, revuelve los 3 huevos en sartén antiadherente.', 'Calienta la arepa.', 'Sirve con la fruta.'],
+    vr: ['Sin frijoles: ½ taza de lentejas o de garbanzos.', 'Sin arepa: 1 tajada de pan integral.'],
+    v: [['ZufhSoL1vSE', 'Frijoles antioqueños (para el domingo)']] },
+  D4: { n: 'Pericos con pan', s: 'd', k: 515, p: 34, t: 10,
+    ing: ['3 huevos', '1 cucharada de hogao (o tomate y cebolla picados)', '2 tajadas de pan integral', '2 tajadas de pechuga de pavo', '1 fruta'],
+    pasos: ['Sofríe el hogao o el tomate y la cebolla 2 minutos en sartén antiadherente.', 'Agrega los huevos batidos y revuelve hasta que cuajen.', 'Tuesta el pan.', 'Sirve con el pavo y la fruta.'],
+    vr: ['Sin pan: 1 arepa delgada.', 'Sin pavo: 30 g de queso.'],
+    v: [['woEmy-YhywI', 'Cómo hacer huevos pericos']] },
+  A1: { n: 'Pollo con arroz', s: 'a', k: 590, p: 54, t: 20,
+    ing: ['150 g de pechuga de pollo cocida (unos 200 g cruda)', '1 taza de arroz cocido', '1 taza de verduras congeladas', '1 cucharadita de aceite', 'Ensalada (lechuga, tomate, pepino) con limón'],
+    pasos: ['Sazona la pechuga con sal, ajo, limón y comino.', 'Air fryer a 200 °C por 12–14 minutos, volteando a la mitad (o plancha).', 'Saltea las verduras en la sartén con la cucharadita de aceite, 6–7 minutos.', 'Calienta el arroz y sirve con la ensalada.'],
+    vr: ['Sin arroz: 200 g de papa o 2 arepas delgadas.', 'Sin pollo: 200 g de tilapia o 1 lata de atún + 2 huevos duros.'],
+    v: [['9jjKaL0c4po', 'Pechuga jugosa en freidora de aire']] },
+  A2: { n: 'Bandeja light', s: 'a', k: 638, p: 51, t: 20,
+    ing: ['150 g de carne molida magra cocida (unos 200 g cruda)', '¾ de taza de frijoles cocidos', '½ plátano maduro', '1 cucharada de hogao', 'Ensalada'],
+    pasos: ['Sofríe la carne molida con el hogao en sartén sin aceite, 10 minutos.', 'Corta el ½ maduro en tajadas y llévalo a la air fryer a 180 °C por 12 minutos.', 'Calienta los frijoles.', 'Sirve con la ensalada.'],
+    vr: ['Sin carne molida: 150 g de pollo desmechado.', 'Sin maduro: 1 puño de arroz.'],
+    v: [['8Fl0H9mvxKk', 'Plátano maduro en freidora de aire'], ['ZufhSoL1vSE', 'Frijoles antioqueños']] },
+  A3: { n: 'Tilapia con papa criolla', s: 'a', k: 582, p: 54, t: 25,
+    ing: ['200 g de tilapia o basa', '150 g de papa criolla', '1 taza de verduras congeladas', '1 cucharadita de aceite', '¼ de aguacate', 'Ensalada y limón'],
+    pasos: ['Descongela el pescado en la nevera la noche anterior.', 'Papa criolla entera en air fryer a 200 °C por 18–20 minutos.', 'Sazona el pescado con limón, ajo, sal y pimienta; air fryer a 200 °C por 8–10 minutos.', 'Saltea las verduras con el aceite y sirve con la ensalada y el aguacate.'],
+    vr: ['Sin pescado: 150 g de pollo o 1 lata de atún + 1 huevo.', 'Sin papa criolla: 1 taza de arroz o 1 arepa.'],
+    v: [['Fw8H-ZfEPCg', 'Tilapia en freidora de aire'], ['t-bNgFXRaXI', 'Papa criolla en freidora de aire']] },
+  A4: { n: 'Lentejas con pollo', s: 'a', k: 565, p: 55, t: 10,
+    ing: ['¾ de taza de lentejas cocidas (del domingo)', '120 g de pollo cocido', '1 puño de arroz', '1 cucharada de hogao', 'Ensalada'],
+    pasos: ['Calienta las lentejas con el hogao.', 'Calienta el pollo y el arroz.', 'Sirve con la ensalada.'],
+    vr: ['Sin lentejas: ¾ de taza de frijoles o de garbanzos.', 'Sin pollo: 1 lata de atún.'],
+    v: [['4EjAFZuuhRA', 'Lentejas caseras colombianas']] },
+  A5: { n: 'Cerdo con patacón', s: 'a', k: 595, p: 46, t: 25,
+    ing: ['150 g de lomo de cerdo cocido (unos 200 g crudo)', '½ plátano verde (100 g de patacón)', '1 taza de verduras congeladas', '1 cucharadita de aceite', '¼ de aguacate', 'Ensalada'],
+    pasos: ['Corta el lomo en medallones, sazona y llévalo a la air fryer a 200 °C por 12–15 minutos.', 'Plátano verde en trozos de 3 cm: air fryer 180 °C por 10 minutos, aplasta y otros 8 minutos a 200 °C.', 'Saltea las verduras con el aceite.', 'Sirve con el aguacate y la ensalada.'],
+    vr: ['Sin cerdo: 150 g de pollo.', 'Sin plátano verde: 150 g de papa.'],
+    v: [['7nvA1EGXwQQ', 'Lomo de cerdo en freidora de aire'], ['ObDYsS1_gKI', 'Patacones en freidora de aire']] },
+  A6: { n: 'Bowl de atún', s: 'a', k: 650, p: 52, t: 10,
+    ing: ['1 lata de atún en agua', '2 huevos duros', '1 taza de arroz cocido', '1 taza de verduras congeladas', '¼ de aguacate', 'Ensalada y limón'],
+    pasos: ['Calienta el arroz y saltea las verduras.', 'En un bowl pon el arroz, las verduras y el atún escurrido.', 'Agrega los huevos en mitades, el aguacate y la ensalada.', 'Termina con limón y sal.'],
+    vr: ['Sin atún: 120 g de pollo.', 'Sin aguacate: 1 cucharadita de aceite de oliva.'],
+    v: [['aGej-r5wL1E', 'Huevos duros perfectos', 1]] },
+  A7: { n: 'Pollo con garbanzos', s: 'a', k: 545, p: 52, t: 15,
+    ing: ['120 g de pollo en cubos', '¾ de taza de garbanzos (lata, escurridos)', '1 taza de verduras congeladas', '1 cucharadita de aceite', 'Comino, ajo y sal', 'Ensalada'],
+    pasos: ['Calienta el aceite y saltea el pollo con el ajo y el comino, 3 minutos.', 'Agrega las verduras y los garbanzos; saltea 5 minutos más.', 'Sirve con la ensalada.'],
+    vr: ['Sin garbanzos: ¾ de taza de frijoles.', 'Sin pollo: 1 lata de atún al final.'],
+    v: [['XqqrNiTCcvo', 'Salteado de garbanzos y pollo']] },
+  M1: { n: 'Griego con fruta', s: 'm', k: 175, p: 15, t: 2,
+    ing: ['150 g de yogur griego natural', '1 fruta picada', 'Canela'],
+    pasos: ['Sirve el yogur, agrega la fruta y la canela.'],
+    vr: ['Sin yogur: 2 huevos duros.'],
+    v: [['lu9j1LQ6IeQ', 'Bol de yogur con fruta']] },
+  M2: { n: 'Huevos duros con fruta', s: 'm', k: 215, p: 13, t: 1,
+    ing: ['2 huevos duros (del domingo)', '1 fruta'],
+    pasos: ['Pela los huevos, sal y pimienta. Acompaña con la fruta.'],
+    vr: ['Sin huevos: 150 g de yogur griego.'],
+    v: [['aGej-r5wL1E', 'Huevos duros perfectos', 1]] },
+  M3: { n: 'Griego con maní', s: 'm', k: 215, p: 19, t: 1,
+    ing: ['150 g de yogur griego natural', '20 g de maní sin sal (1 puñado pequeño)'],
+    pasos: ['Sirve el yogur con el maní por encima.'],
+    vr: ['Sin maní: 1 cucharada de mantequilla de maní.'],
+    v: [['lu9j1LQ6IeQ', 'Bol de yogur con fruta']] },
+  M4: { n: 'Batido', s: 'm', k: 257, p: 19, t: 3,
+    ing: ['250 ml de leche descremada', '1 banano (mejor congelado)', '100 g de yogur griego', 'Hielo'],
+    pasos: ['Licúa todo 30 segundos.'],
+    vr: ['Sin banano: 1 taza de papaya.'],
+    v: [['bpxDqsVwQ9g', 'Batido casero de banano', 1]] },
+  C1: { n: 'Arepa con pollo', s: 'c', k: 410, p: 46, t: 8,
+    ing: ['1 arepa delgada', '120 g de pollo desmechado (del domingo)', '1 cucharada de hogao', '30 g de queso', 'Ensalada'],
+    pasos: ['Calienta el pollo con el hogao.', 'Tuesta la arepa y ponle el queso.', 'Sirve el pollo encima o al lado, con la ensalada.'],
+    vr: ['Sin pollo: 1 lata de atún.', 'Sin queso: 2 tajadas de pavo.'],
+    v: [['DLFGltZl7WQ', 'Pollo desmechado fácil']] },
+  C2: { n: 'Omelette', s: 'c', k: 430, p: 31, t: 10,
+    ing: ['3 huevos', '1 taza de verduras congeladas', '30 g de queso', '1 tajada de pan integral'],
+    pasos: ['Saltea las verduras en sartén antiadherente, 3 minutos.', 'Vierte los huevos batidos encima, tapa y cocina 3 minutos a fuego bajo.', 'Pon el queso, dobla y sirve con el pan tostado.'],
+    vr: ['Sin pan: ½ arepa.', 'Sin verduras congeladas: tomate, cebolla y espinaca picados.'],
+    v: [['vQvllT12iKg', 'Omelette con vegetales']] },
+  C3: { n: 'Wrap de pollo', s: 'c', k: 422, p: 51, t: 8,
+    ing: ['1 tortilla de trigo', '120 g de pollo cocido', 'Lechuga y tomate', '100 g de yogur griego + limón, sal y ajo en polvo (salsa)'],
+    pasos: ['Mezcla el yogur con limón, sal y ajo para la salsa.', 'Calienta la tortilla 30 segundos por lado.', 'Rellena con el pollo, la lechuga, el tomate y la salsa; enrolla.'],
+    vr: ['Sin tortilla: 1 arepa abierta.', 'Sin pollo: 1 lata de atún.'],
+    v: [['hXitA7ydO90', 'Wrap de pollo con aderezo de yogur']] },
+  C4: { n: 'Bowl de griego', s: 'c', k: 425, p: 34, t: 3,
+    ing: ['300 g de yogur griego natural', '40 g de avena', '1 fruta', 'Canela'],
+    pasos: ['Sirve el yogur, agrega la avena, la fruta picada y la canela.'],
+    vr: ['Sin avena: 20 g de maní (baja la fibra, sube la grasa).'],
+    v: [['lu9j1LQ6IeQ', 'Bol de yogur con fruta y avena']] },
+  C5: { n: 'Caldo de pollo', s: 'c', k: 500, p: 45, t: 20,
+    ing: ['3 tazas del caldo del domingo (desgrasado)', '120 g de pollo cocido', '150 g de papa en cubos', '1 taza de verduras congeladas', 'Cilantro', '1 arepa delgada'],
+    pasos: ['Hierve el caldo con la papa 15 minutos.', 'Agrega las verduras 5 minutos y el pollo al final.', 'Termina con cilantro; acompaña con la arepa.'],
+    vr: ['Sin caldo guardado: agua con ajo, cebolla larga y sal.', 'Sin arepa: 1 tajada de pan integral.'],
+    v: [['mFC_R7c6Pp0', 'Caldo de pollo colombiano']] },
+  C6: { n: 'Pericos con arepa', s: 'c', k: 465, p: 29, t: 10,
+    ing: ['3 huevos', '1 cucharada de hogao', '1 arepa delgada', '2 tajadas de pechuga de pavo', '¼ de aguacate'],
+    pasos: ['Sofríe el hogao 1 minuto, agrega los huevos batidos y revuelve.', 'Calienta la arepa.', 'Sirve con el pavo y el aguacate.'],
+    vr: ['Sin pavo: 30 g de queso.', 'Sin aguacate: nada; baja 80 kcal.'],
+    v: [['y_TyEhcejbE', 'Huevos pericos']] },
+  C7: { n: 'Tacos de carne molida', s: 'c', k: 460, p: 39, t: 10,
+    ing: ['100 g de carne molida cocida', '1 cucharada de hogao', '1 tortilla de trigo', 'Lechuga', '100 g de yogur griego como salsa'],
+    pasos: ['Calienta la carne con el hogao.', 'Calienta la tortilla.', 'Arma con lechuga y salsa de yogur.'],
+    vr: ['Sin tortilla: hojas grandes de lechuga + 1 arepa.', 'Sin carne molida: pollo desmechado.'],
+    v: [['U5ROZmZrRb8', 'Carne molida para tacos']] },
+  L: { n: 'Comida libre', s: 'c', k: 850, p: 25, t: 0,
+    ing: ['2 porciones de pizza o 1 hamburguesa sin papas', '1 cerveza + 1 trago'],
+    pasos: ['Elige con calma y disfrútala sin culpa: ya está incluida en tu semana.', 'Toma un vaso de agua entre bebida y bebida.', 'Regístrala: también suma puntos.'],
+    vr: ['Si no sales: 2 arepas con pollo y queso + 1 cerveza.'],
+    v: [] }
+};
+
+// Bases que se preparan el domingo
+const BASES = [
+  { n: 'Pollo del domingo', t: 25, ing: ['1,1 kg de pechuga', 'Agua, sal, ajo y cebolla larga'], pasos: ['Olla a presión 15 minutos con el agua y los aliños.', 'Desmecha la mitad y corta en cubos la otra.', 'Guarda el caldo: es el consomé y la base del caldo de pollo.', 'Porciones de 120 y 150 g; lo de jueves a domingo, al congelador.'], v: [['DLFGltZl7WQ', 'Pollo desmechado fácil']] },
+  { n: 'Frijoles y lentejas', t: 35, ing: ['Frijol rojo remojado desde el sábado', 'Lentejas (sin remojo)', 'Hogao'], pasos: ['Frijol: olla a presión 30 minutos.', 'Lentejas: 15 minutos.', 'Separa en porciones de ½ y ¾ de taza.'], v: [['ZufhSoL1vSE', 'Frijoles antioqueños'], ['4EjAFZuuhRA', 'Lentejas caseras']] },
+  { n: 'Arroz', t: 20, ing: ['1 taza de arroz crudo', '2 tazas de agua', 'Sal'], pasos: ['Cocina 18–20 minutos a fuego bajo con tapa.', 'Rinde unas 3 tazas: porciones de 1 taza y de 1 puño.'], v: [] },
+  { n: 'Huevos duros', t: 15, ing: ['8 huevos'], pasos: ['Desde agua fría; cuando hierva cuenta 10 minutos.', 'Pásalos a agua fría y guárdalos sin pelar (1 semana).'], v: [['aGej-r5wL1E', 'Huevos duros perfectos', 1]] },
+  { n: 'Hogao', t: 12, ing: ['2 tomates', '1 cebolla larga', '1 cucharadita de aceite', 'Sal y comino'], pasos: ['Pica todo fino.', 'Cocina 10 minutos a fuego bajo.', 'Frasco en la nevera: dura 5 días.'], v: [['RtPt-KdTl8Q', 'Hogao sencillo']] },
+  { n: 'Verduras en palitos', t: 10, ing: ['Pepino, zanahoria y apio'], pasos: ['Corta en palitos.', 'Guárdalos en agua en un recipiente con tapa, al frente de la nevera.'], v: [] }
+];
+
+// Ciclo de 14 días; cf = fruta de postre en la cena; sábado sin merienda y con comida libre
+const PLAN = [
+  { d: 'D1', a: 'A1', m: 'M1', c: 'C1', cf: 1 },
+  { d: 'D2', a: 'A2', m: 'M2', c: 'C2' },
+  { d: 'D3', a: 'A4', m: 'M1', c: 'C3' },
+  { d: 'D2', a: 'A3', m: 'M3', c: 'C5' },
+  { d: 'D1', a: 'A7', m: 'M1', c: 'C4', cf: 1 },
+  { d: 'D4', a: 'A6', m: null, c: 'L' },
+  { d: 'D3', a: 'A5', m: 'M4', c: 'C6' },
+  { d: 'D2', a: 'A4', m: 'M2', c: 'C1', cf: 1 },
+  { d: 'D1', a: 'A1', m: 'M1', c: 'C7' },
+  { d: 'D3', a: 'A6', m: 'M1', c: 'C2' },
+  { d: 'D2', a: 'A7', m: 'M4', c: 'C3', cf: 1 },
+  { d: 'D1', a: 'A3', m: 'M1', c: 'C5' },
+  { d: 'D4', a: 'A1', m: null, c: 'L' },
+  { d: 'D3', a: 'A2', m: 'M4', c: 'C4' }
+];
+
+// Opciones para el hambre (<100 kcal) y plus
+const HUNGER = [
+  ['aro', 'Aromática, té o café negro', 0, 0], ['gel', 'Gelatina sin azúcar', 10, 1], ['con', 'Consomé caliente', 20, 2],
+  ['che', 'Tomates cherry (1 taza)', 30, 1], ['pal', 'Verduras en palitos (2 tazas)', 40, 2], ['pav', 'Rollitos de pavo con pepino', 45, 7],
+  ['cri', 'Crispetas sin mantequilla (2 tazas)', 60, 2], ['gri', 'Yogur griego (100 g)', 67, 9], ['hue', 'Huevo duro', 70, 6], ['fru', '1 fruta', 75, 1]
+];
+const PLUS = [
+  ['pa', 'Arepa con 2 huevos', 240, 14], ['pg', 'Griego con avena y ½ banano', 227, 18], ['pb', 'Batido', 257, 19],
+  ['pm', 'Banano con mantequilla de maní', 200, 5], ['pf', 'Fruta con 20 g de maní', 190, 6]
+];
+const MOTIVOS = ['Hambre real', 'Estrés', 'Aburrimiento', 'Cansancio', 'Antojo'];
+const PLUS_MOT = ['Bici de 45 min o más', 'Día de fuerza', 'Hambre real'];
+
+// Equivalencias 1 a 1
+const EQ = [
+  { g: 'Proteína del almuerzo', nota: 'En la cena la porción es más pequeña (120 g de pollo): usa unas 4/5 partes.', r: [
+    ['150 g de pechuga de pollo cocida', 250, 46], ['200 g de tilapia o basa', 227, 45], ['150 g de lomo de cerdo', 250, 40],
+    ['1 lata de atún + 2 huevos duros', 270, 42], ['150 g de carne molida magra', 312, 38], ['300 g de yogur griego', 200, 28], ['4 huevos', 280, 24]] },
+  { g: 'Carbohidrato', nota: 'Los granos suman proteína y fibra: son el mejor cambio.', r: [
+    ['1 taza de arroz', 195, 4], ['¾ de taza de frijoles o lentejas', 172, 12], ['200 g de papa o papa criolla', 173, 4], ['2 arepas delgadas', 200, 4],
+    ['150 g de plátano (maduro o patacón)', 180, 2], ['50 g de avena', 188, 6], ['2 tajadas de pan integral', 150, 8]] },
+  { g: 'Grasa', nota: 'Una porción por comida es suficiente.', r: [
+    ['¼ de aguacate', 80, 1], ['2 cucharaditas de aceite', 80, 0], ['15 g de maní sin sal', 86, 4], ['30 g de queso', 75, 6], ['1 cucharada de mantequilla de maní', 95, 4]] },
+  { g: 'Fruta (~75 kcal)', nota: 'Prefiere la fruta entera al jugo.', r: [
+    ['1 manzana o 1 pera', 80, 0], ['1 taza de papaya', 55, 1], ['¾ de taza de piña', 60, 1], ['2 guayabas', 75, 3], ['1 mandarina grande', 55, 1], ['½ banano grande', 60, 1]] }
+];
+const FUERA = [
+  ['Corrientazo', 'Pide la proteína a la plancha (pollo, res o pescado), doble ensalada y medio arroz. Deja el frito, el jugo con azúcar y el postre. Cuenta como tu almuerzo del plan.'],
+  ['Panadería', 'Huevos pericos con 1 arepa, o un sándwich de pollo, con tinto. Evita pandebono, buñuelo y gaseosa.'],
+  ['Domicilio', 'Pollo asado (¼ de pechuga sin piel) con ensalada, o un bowl de pollo. Sin papas ni gaseosa.'],
+  ['Reunión o fiesta', 'Come una proteína antes de salir, sirve un solo plato y no repitas. Si hay licor, cuéntalo como el plus o muévelo a tu comida libre.']
+];
+
+const LEVELS = [
+  [0, 'Principiante'], [100, 'Aprendiz de cocina'], [250, 'Planificador'], [450, 'Cocinero de domingo'], [700, 'Cazador de proteína'],
+  [1000, 'Constante'], [1400, 'Disciplinado'], [1900, 'Maestro del plato'], [2500, 'Atleta de cocina'], [3200, 'Leyenda paisa'], [4000, 'Imparable'], [5000, 'Ejemplo a seguir']
+];
+
+// ===== Estado =====
+const KEY = 'comersaludable1';
+const $ = id => document.getElementById(id);
+const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+const iso = d => { const z = new Date(d.getTime() - d.getTimezoneOffset() * 6e4); return z.toISOString().slice(0, 10) };
+const pd = s => { const [a, b, c] = s.split('-').map(Number); return new Date(a, b - 1, c) };
+const today = () => iso(new Date());
+const addD = (k, n) => { const d = pd(k); d.setDate(d.getDate() + n); return iso(d) };
+const diffD = (a, b) => Math.round((pd(b) - pd(a)) / 864e5);
+const monday = k => { const d = pd(k); d.setDate(d.getDate() - ((d.getDay() + 6) % 7)); return iso(d) };
+const cap = s => s.charAt(0).toUpperCase() + s.slice(1);
+const fmtL = k => cap(pd(k).toLocaleDateString('es-CO', { weekday: 'long', day: 'numeric', month: 'short' }));
+const dias = n => n === 1 ? 'día' : 'días';
+const fmtS = k => pd(k).toLocaleDateString('es-CO', { weekday: 'short', day: 'numeric', month: 'short' });
+const hhmm = t => new Date(t).toLocaleTimeString('es-CO', { hour: 'numeric', minute: '2-digit' });
+const nf = n => Math.round(n).toLocaleString('es-CO');
+
+let S = { start: START_DEFAULT, days: {}, vids: {}, v: 1 };
+try { const r = JSON.parse(localStorage.getItem(KEY) || 'null'); if (r && typeof r.days === 'object') S = Object.assign(S, r) } catch (e) { }
+const save = () => { try { localStorage.setItem(KEY, JSON.stringify(S)) } catch (e) { } };
+
+const st = { tab: 'hoy', day: today(), filt: 'all', q: '', sortP: false, sheet: null, h: null, p: null, swapSlot: null, vid: null, tmr: null };
+
+// ===== Plan y cálculos =====
+const idxOf = k => diffD(S.start, k);
+const planOf = k => { const i = idxOf(k); return i >= 0 ? PLAN[i % 14] : null };
+const slotsOf = pl => SLOTS.filter(s => pl && pl[s[0]]);
+const dayRec = k => S.days[k] || null;
+const dayOf = k => S.days[k] || (S.days[k] = { m: {}, w: 0, x: [] });
+const editable = k => idxOf(k) >= 0 && k <= today();
+
+function mealId(k, s) { const pl = planOf(k), r = dayRec(k)?.m?.[s]; return r && r.st === 'sw' ? r.id : pl && pl[s] }
+function mealVal(k, s) {
+  const pl = planOf(k), r = dayRec(k)?.m?.[s];
+  if (!pl || !r || r.st === 'sk') return null;
+  const id = r.st === 'sw' ? r.id : pl[s], x = R[id];
+  let kc = x.k, p = x.p;
+  if (s === 'c' && pl.cf && id !== 'L') { kc += FRUTA.k; p += FRUTA.p }
+  return { k: kc, p, id };
+}
+function planTot(pl) { let k = 0, p = 0; slotsOf(pl).forEach(([s]) => { k += R[pl[s]].k; p += R[pl[s]].p }); if (pl.cf) { k += FRUTA.k; p += FRUTA.p } return { k, p } }
+function totals(k) {
+  let kc = 0, p = 0; const pl = planOf(k);
+  slotsOf(pl).forEach(([s]) => { const v = mealVal(k, s); if (v) { kc += v.k; p += v.p } });
+  (dayRec(k)?.x || []).forEach(x => { kc += x.k || 0; p += x.p || 0 });
+  return { k: kc, p };
+}
+function doneCount(k) { const pl = planOf(k), d = dayRec(k); if (!pl || !d) return 0; return slotsOf(pl).filter(([s]) => d.m[s] && d.m[s].st !== 'sk').length }
+function cumplido(k) { const pl = planOf(k); if (!pl) return false; const n = slotsOf(pl).length, c = doneCount(k); return c > 0 && c >= n - 1 }
+
+function dayXP(k) {
+  const d = dayRec(k), pl = planOf(k); if (!d || !pl) return 0;
+  let xp = 0;
+  slotsOf(pl).forEach(([s]) => {
+    const r = d.m[s]; if (!r || r.st === 'sk') return;
+    xp += r.st === 'ok' ? 10 : 8;
+    const v = mealVal(k, s);
+    if (v && v.id !== 'L' && v.p >= (s === 'm' ? 15 : 30)) xp += 5;
+  });
+  xp += d.w >= 2 ? 5 : d.w === 1 ? 2 : 0;
+  let h = 0;
+  (d.x || []).forEach(x => {
+    if (x.t === 'h' && h < 3) { h++; xp += 5; if (x.proto) xp += 5; if (x.f === 'nada') xp += 5 }
+    if (x.t === 'p') xp += 3;
+  });
+  if (cumplido(k)) xp += 15;
+  if (totals(k).p >= 130) xp += 10;
+  return xp;
+}
+const totalXP = () => Object.keys(S.days).reduce((a, k) => a + dayXP(k), 0);
+function levelOf(xp) {
+  let i = 0; for (let j = 0; j < LEVELS.length; j++) if (xp >= LEVELS[j][0]) i = j;
+  const cur = LEVELS[i], nx = LEVELS[i + 1];
+  return { n: i + 1, name: cur[1], from: cur[0], to: nx ? nx[0] : null, pct: nx ? (xp - cur[0]) / (nx[0] - cur[0]) : 1 };
+}
+// Racha con un comodín por semana (lunes a domingo)
+function streak() {
+  const t = today(), used = new Set(), cm = new Set();
+  let cur = 0, best = 0;
+  if (t < S.start) return { cur, best, cm, usedNow: false };
+  for (let k = S.start; k <= t; k = addD(k, 1)) {
+    if (cumplido(k)) cur++;
+    else if (k !== t) { const w = monday(k); if (!used.has(w)) { used.add(w); cm.add(k) } else cur = 0 }
+    best = Math.max(best, cur);
+  }
+  return { cur, best, cm, usedNow: used.has(monday(t)) };
+}
+
+// ===== Íconos =====
+const I = {
+  hoy: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="13" r="7"/><path d="M12 9v4l2.5 2"/><path d="M9 2h6"/></svg>',
+  rec: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 4h11a3 3 0 0 1 3 3v13H7a3 3 0 0 1-3-3z"/><path d="M8 9h6M8 13h6"/></svg>',
+  cam: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8h14l-3-3"/><path d="M20 16H6l3 3"/></svg>',
+  reg: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l2.6 5.3 5.9.9-4.3 4.1 1 5.8L12 16.4 6.8 19.1l1-5.8L3.5 9.2l5.9-.9z"/></svg>',
+  bottle: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 2h4v3l2 3v12a2 2 0 0 1-2 2h-4a2 2 0 0 1-2-2V8l2-3z"/><path d="M8 12h8"/></svg>',
+  play: '<svg viewBox="0 0 24 24"><rect x="2" y="5" width="20" height="14" rx="4" fill="currentColor"/><path d="M10 9l5 3-5 3z" fill="#fff"/></svg>',
+  fire: '<svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor" style="vertical-align:-3px;color:#ea580c"><path d="M12 2s5 4.5 5 10a5 5 0 0 1-10 0c0-2.5 1.5-4 1.5-4s.5 2 2 2.5C10 7 12 2 12 2z"/></svg>'
+};
+
+// ===== Vistas =====
+function bar() {
+  const xp = totalXP(), L = levelOf(xp), r = 18, c = 2 * Math.PI * r;
+  const k = st.day, i = idxOf(k);
+  const sub = i < 0 ? 'Empieza el lunes 7 de diciembre' : 'Día ' + (i % 14 + 1) + ' de 14 · Semana ' + (Math.floor((i % 14) / 7) + 1) + ' · Ciclo ' + (Math.floor(i / 14) + 1);
+  return '<div><h1>Comer saludable</h1><small>' + esc(sub) + '</small></div>' +
+    '<button class="lvl" data-a="tab" data-t="reg" aria-label="Nivel ' + L.n + '"><div><b>Nivel ' + L.n + '</b><span>' + nf(xp) + ' XP</span></div>' +
+    '<svg class="ring" viewBox="0 0 44 44"><circle cx="22" cy="22" r="' + r + '" fill="none" stroke="rgba(255,255,255,.2)" stroke-width="5"/><circle cx="22" cy="22" r="' + r + '" fill="none" stroke="#fcd34d" stroke-width="5" stroke-linecap="round" stroke-dasharray="' + (c * L.pct).toFixed(1) + ' ' + c.toFixed(1) + '" transform="rotate(-90 22 22)"/><text x="22" y="27" text-anchor="middle" fill="#fff" font-size="14" font-weight="700" font-family="Barlow Condensed,sans-serif">' + L.n + '</text></svg></button>';
+}
+
+function weekStrip(k) {
+  const m = monday(k), sk = streak(), t = today(); let h = '<div class="week">';
+  for (let j = 0; j < 7; j++) {
+    const d = addD(m, j), cls = [cumplido(d) ? 'on' : sk.cm.has(d) ? 'cm' : '', d === k ? 'cur' : ''].join(' ');
+    h += '<button class="' + cls + '" data-a="dpick" data-k="' + d + '" aria-label="' + esc(fmtL(d)) + '">' + ['L', 'M', 'X', 'J', 'V', 'S', 'D'][j] + '<b>' + pd(d).getDate() + '</b></button>';
+  }
+  return h + '</div>';
+}
+
+function vHoy() {
+  const k = st.day, t = today(), i = idxOf(k), before = i < 0, pl = before ? PLAN[0] : planOf(k), ed = editable(k);
+  const tot = totals(k), pt = planTot(pl), sk = streak();
+  let h = '<div class="dnav"><button data-a="dprev" aria-label="Día anterior">‹</button><div><b>' + esc(fmtL(k)) + '</b><span>' +
+    (k === t ? 'Hoy' : k < t ? 'Día pasado' : 'Vista previa') + (k !== t ? '<a href="#" data-a="dtoday">Ir a hoy</a>' : '') + '</span></div><button data-a="dnext" aria-label="Día siguiente">›</button></div>';
+  h += weekStrip(k);
+  if (before) h += '<div class="note warn">Tu plan empieza el <b>lunes 7 de diciembre</b>. Este es el menú del día 1 para que lo vayas conociendo.</div>';
+  else if (k > t) h += k === S.start ? '<div class="note warn">Tu plan empieza el <b>lunes 7 de diciembre</b>. Este es tu menú del día 1; desde ese día podrás registrarlo.</div>' : '<div class="note">Vista previa del menú. Podrás registrarlo ese día.</div>';
+  if (ed && cumplido(k)) h += '<div class="done"><b>Día cumplido</b><span>' + (k === t ? 'Tu racha sigue viva. ' : '') + '+' + dayXP(k) + ' XP este día.</span></div>';
+  if (!before && k <= t) {
+    h += '<div class="kp">' +
+      '<div><span class="lab">Proteína</span><b>' + nf(tot.p) + '</b><small> / ' + GOAL_P + ' g</small><div class="meter" style="--c:var(--prot)"><i style="width:' + Math.min(100, tot.p / GOAL_P * 100) + '%"></i></div></div>' +
+      '<div><span class="lab">Calorías</span><b>' + nf(tot.k) + '</b><small> / ' + nf(pt.k) + '</small><div class="meter" style="--c:var(--kcal)"><i style="width:' + Math.min(100, tot.k / pt.k * 100) + '%"></i></div></div>' +
+      '<div><span class="lab">Racha</span><b>' + I.fire + ' ' + sk.cur + '</b><small> ' + dias(sk.cur) + '</small><small style="display:block">' + (sk.usedNow ? 'Comodín usado esta semana' : 'Comodín disponible') + '</small></div>' +
+      '<div><span class="lab">Puntos del día</span><b>' + dayXP(k) + '</b><small> XP</small><small style="display:block">' + doneCount(k) + ' de ' + slotsOf(pl).length + ' comidas</small></div></div>';
+  } else {
+    h += '<div class="kp"><div><span class="lab">Proteína del plan</span><b>' + pt.p + '</b><small> g</small></div><div><span class="lab">Calorías del plan</span><b>' + nf(pt.k) + '</b><small> kcal</small></div></div>';
+  }
+  SLOTS.forEach(([s, name, hour]) => {
+    if (!pl[s]) { if (s === 'm') h += '<div class="note">Sin merienda: hoy tienes comida libre en la noche.</div>'; return }
+    const r = before ? null : dayRec(k)?.m?.[s], id = before ? pl[s] : mealId(k, s), x = R[id];
+    const cls = r ? (r.st === 'sk' ? 'sk' : 'ok') : '';
+    const stc = r ? (r.st === 'ok' ? '<span class="chip st">La comí</span>' : r.st === 'sw' ? '<span class="chip st">Cambiada</span>' : '<span class="chip st sk">Saltada</span>') : '';
+    const hiP = x.p >= (s === 'm' ? 15 : 30) && id !== 'L';
+    h += '<div class="meal ' + cls + '"><div class="mh"><span>' + name + ' · ' + hour + '</span>' + stc + '</div>' +
+      '<button class="mt" data-a="rec" data-id="' + id + '">' + esc(x.n) + '</button>' +
+      '<div class="chips"><span class="chip">' + nf(x.k) + ' kcal</span><span class="chip p' + (hiP ? ' hi' : '') + '">' + x.p + ' g proteína</span>' + (x.t ? '<span class="chip">' + x.t + ' min</span>' : '') +
+      (s === 'c' && pl.cf ? '<span class="chip">+ 1 fruta de postre</span>' : '') +
+      (r && r.st === 'sw' ? '<span class="chip">En lugar de: ' + esc(R[pl[s]].n) + '</span>' : '') + '</div>';
+    if (ed) {
+      h += '<div class="acts"><button class="btn ' + (r && r.st === 'ok' ? 'pri' : '') + '" data-a="ok" data-s="' + s + '" aria-pressed="' + !!(r && r.st === 'ok') + '">' + (r && r.st === 'ok' ? '✓ La comí' : 'La comí') + '</button>' +
+        '<button class="btn ' + (r && r.st === 'sw' ? 'pri' : '') + '" data-a="sw" data-s="' + s + '">Cambiar</button>' +
+        '<button class="btn" data-a="sk" data-s="' + s + '" aria-pressed="' + !!(r && r.st === 'sk') + '">' + (r && r.st === 'sk' ? 'Deshacer' : 'Me la salté') + '</button></div>';
+    }
+    h += '</div>';
+  });
+  if (ed) {
+    const d = dayRec(k) || { w: 0, x: [] };
+    h += '<div class="water"><div class="wl">Agua<small>' + (d.w || 0) + ' de 2 botellas de 1 L</small></div>' +
+      [1, 2].map(n => '<button class="bot" data-a="water" data-n="' + n + '" aria-pressed="' + ((d.w || 0) >= n) + '" aria-label="Botella ' + n + '">' + I.bottle + '</button>').join('') + '</div>';
+    h += '<div class="sec">Fuera del plan<small>' + (d.x || []).length + ' registros</small></div>';
+    h += '<div class="r2" style="margin-bottom:8px"><button class="btn dk" data-a="hungry">Tengo hambre</button><button class="btn" data-a="plus">Usar un plus</button></div>';
+    if ((d.x || []).length) h += '<div class="card">' + d.x.map((x, j) => '<div class="lg"><div><b>' + esc(x.n) + '</b><small>' + hhmm(x.ts) + ' · ' + (x.t === 'h' ? 'Ataque de hambre' + (x.mot ? ' (' + esc(x.mot) + ')' : '') + (x.proto ? ' · esperaste 10 min' : '') : 'Plus' + (x.mot ? ' · ' + esc(x.mot) : '')) + ' · ' + (x.k || 0) + ' kcal</small></div><button class="x" data-a="xdel" data-i="' + j + '" aria-label="Borrar">×</button></div>').join('') + '</div>';
+  }
+  return h;
+}
+
+function vRec() {
+  const F = [['all', 'Todas'], ['d', 'Desayuno'], ['a', 'Almuerzo'], ['m', 'Merienda'], ['c', 'Cena'], ['b', 'Preparación del domingo']];
+  let h = '<div class="seg">' + F.map(([f, n]) => '<button data-a="filt" data-f="' + f + '" aria-pressed="' + (st.filt === f) + '">' + n + '</button>').join('') + '</div>';
+  if (st.filt === 'b') {
+    h += '<p class="cap">Cada domingo cocinas en unos 90 minutos la base de la semana; entre semana solo calientas y armas.</p><div class="list">' +
+      BASES.map((b, i) => '<button class="row" data-a="base" data-i="' + i + '"><span><span class="t1">' + esc(b.n) + '</span><span class="t2">' + b.t + ' min' + (b.v.length ? ' · con video' : '') + '</span></span><span class="rt">›</span></button>').join('') + '</div>';
+    return h;
+  }
+  h += '<input class="search" id="q" type="search" placeholder="Buscar receta o ingrediente" value="' + esc(st.q) + '">';
+  h += '<div class="hz"><button class="btn sm ' + (st.sortP ? 'pri' : '') + '" data-a="sortp">' + (st.sortP ? '✓ ' : '') + 'Más proteína primero</button></div>';
+  const q = st.q.trim().toLowerCase();
+  let ids = Object.keys(R).filter(id => (st.filt === 'all' || R[id].s === st.filt) && (!q || (R[id].n + ' ' + R[id].ing.join(' ')).toLowerCase().includes(q)));
+  if (st.sortP) ids.sort((a, b) => R[b].p - R[a].p);
+  h += ids.length ? '<div class="list">' + ids.map(id => { const x = R[id]; return '<button class="row" data-a="rec" data-id="' + id + '"><span><span class="t1">' + esc(x.n) + '</span><span class="t2">' + SLOTN[x.s] + (id === 'L' ? ' · sábado' : '') + ' · ' + nf(x.k) + ' kcal' + (x.t ? ' · ' + x.t + ' min' : '') + '</span></span><span class="rt"><b>' + x.p + ' g</b>proteína</span></button>' }).join('') + '</div>' : '<p class="empty">No encontré recetas con esa búsqueda.</p>';
+  return h;
+}
+
+function vCam() {
+  let h = '<p class="cap" style="margin-top:0">Si no tienes un plato, en <b>Hoy</b> toca <b>Cambiar</b> y elige otro del mismo momento del día: primero salen los de más proteína. Si solo te falta un ingrediente, cámbialo 1 por 1 dentro de su grupo.</p>';
+  EQ.forEach(g => {
+    h += '<div class="sec">' + esc(g.g) + '</div><table class="tbl"><thead><tr><th>Porción</th><th style="text-align:right">kcal</th><th style="text-align:right">Proteína</th></tr></thead><tbody>' +
+      g.r.map(r => '<tr><td>' + esc(r[0]) + '</td><td class="n">' + r[1] + '</td><td class="n p">' + r[2] + ' g</td></tr>').join('') + '</tbody></table><p class="cap">' + esc(g.nota) + '</p>';
+  });
+  h += '<div class="sec">Si comes fuera</div>' + FUERA.map(f => '<div class="card"><h3>' + esc(f[0]) + '</h3><p>' + esc(f[1]) + '</p></div>').join('');
+  return h;
+}
+
+function vReg() {
+  const xp = totalXP(), L = levelOf(xp), sk = streak(), t = today();
+  let h = '<div class="r2" style="margin-bottom:12px"><button class="btn big dk" data-a="hungry">Tengo hambre</button><button class="btn big" data-a="plus">Usar un plus</button></div>';
+  h += '<div class="card"><div style="display:flex;justify-content:space-between;align-items:baseline"><h3>Nivel ' + L.n + ': ' + esc(L.name) + '</h3><span class="badge">' + nf(xp) + ' XP</span></div>' +
+    '<div class="meter" style="--c:#d97706"><i style="width:' + (L.pct * 100).toFixed(0) + '%"></i></div>' +
+    '<p class="cap" style="margin:6px 0 0">' + (L.to ? 'Te faltan ' + nf(L.to - xp) + ' XP para el nivel ' + (L.n + 1) + '.' : 'Llegaste al nivel máximo.') + '</p></div>';
+  h += '<div class="kp"><div><span class="lab">Racha actual</span><b>' + I.fire + ' ' + sk.cur + '</b><small> ' + dias(sk.cur) + '</small></div><div><span class="lab">Mejor racha</span><b>' + sk.best + '</b><small> ' + dias(sk.best) + '</small></div></div>';
+  // semana
+  const m = monday(t <= S.start ? S.start : t); let dc = 0, ps = 0, pn = 0, hu = 0, hp = 0, pl = 0, wa = 0;
+  for (let j = 0; j < 7; j++) {
+    const d = addD(m, j); if (d > t || idxOf(d) < 0) continue;
+    if (cumplido(d)) dc++;
+    if (doneCount(d)) { ps += totals(d).p; pn++ }
+    const r = dayRec(d); if (r) { (r.x || []).forEach(x => { if (x.t === 'h') { hu++; if (x.proto) hp++ } else pl++ }); if (r.w >= 2) wa++ }
+  }
+  h += '<div class="sec">Esta semana<small>desde ' + esc(fmtS(m)) + '</small></div><table class="tbl"><tbody>' +
+    '<tr><td>Días cumplidos</td><td class="n">' + dc + ' de 7</td></tr>' +
+    '<tr><td>Proteína promedio</td><td class="n p">' + (pn ? nf(ps / pn) : '—') + ' g</td></tr>' +
+    '<tr><td>Ataques de hambre</td><td class="n">' + hu + (hu ? ' (' + hp + ' con espera de 10 min)' : '') + '</td></tr>' +
+    '<tr><td>Plus usados</td><td class="n">' + pl + '</td></tr>' +
+    '<tr><td>Días con 2 L de agua</td><td class="n">' + wa + '</td></tr></tbody></table>';
+  h += '<p class="cap">Cómo ganas XP: 10 por comida del plan (8 si la cambiaste), 5 extra si llega a 30 g de proteína, 15 por día cumplido, 10 si pasas de 130 g, 5 por el agua y 5 por cada ataque de hambre registrado (más 5 si esperaste 10 minutos y 5 si se te pasó sin comer). La racha cuenta días cumplidos (todas las comidas menos una) y perdona un día por semana.</p>';
+  // historial
+  h += '<div class="sec">Historial</div>';
+  const ks = []; for (let d = t; d >= S.start && ks.length < 21; d = addD(d, -1)) ks.push(d);
+  h += ks.length ? '<div class="list">' + ks.map(d => { const tt = totals(d), pl2 = planOf(d); return '<button class="row" data-a="hist" data-k="' + d + '"><span><span class="t1">' + esc(fmtL(d)) + '</span><span class="t2">' + doneCount(d) + ' de ' + slotsOf(pl2).length + ' comidas · ' + nf(tt.k) + ' kcal' + (cumplido(d) ? ' · cumplido' : sk.cm.has(d) ? ' · comodín' : '') + '</span></span><span class="rt"><b>' + nf(tt.p) + ' g</b>' + dayXP(d) + ' XP</span></button>' }).join('') + '</div>' : '<p class="empty">El historial empieza el lunes 7 de diciembre.</p>';
+  // datos
+  h += '<div class="sec">Tus datos</div><p class="cap" style="margin-top:0">Se guardan solo en este teléfono. Saca una copia de vez en cuando.</p>' +
+    '<div class="r2" style="margin-bottom:8px"><button class="btn" data-a="bkcopy">Copiar copia de seguridad</button><button class="btn" data-a="bkopen">Restaurar copia</button></div>' +
+    '<button class="btn ghost red sm" data-a="bkclear" style="width:100%">Borrar todos los registros</button>';
+  return h;
+}
+
+function render() {
+  document.querySelectorAll('nav.tabs button').forEach(b => b.setAttribute('aria-selected', b.dataset.t === st.tab));
+  $('bar').innerHTML = bar();
+  $('view').innerHTML = ({ hoy: vHoy, rec: vRec, cam: vCam, reg: vReg })[st.tab]();
+}
+
+// ===== Hoja inferior =====
+function openSheet(title, body) { st.sheet = true; $('sh').classList.add('open'); $('shc').innerHTML = '<div class="hd"><h2>' + esc(title) + '</h2><button data-a="close" aria-label="Cerrar">×</button></div>' + body; document.body.style.overflow = 'hidden' }
+function closeSheet() { st.sheet = null; st.h = null; st.p = null; st.swapSlot = null; stopTimer(); $('sh').classList.remove('open'); $('shc').innerHTML = ''; document.body.style.overflow = '' }
+
+// Los iframes de YouTube solo funcionan en GitHub Pages (o en local); en otros marcos se abre YouTube
+const CAN_EMBED = /github\.io$|^localhost$|^127\.0\.0\.1$/.test(location.hostname);
+function videosOf(key, list) {
+  const own = S.vids[key]; const L = own ? [[own.id, 'Tu video', own.s]].concat(list) : list.slice();
+  return L;
+}
+function vidBlock(key, list) {
+  const L = videosOf(key, list);
+  let h = '<div id="vb">';
+  if (!L.length) h += '<p class="vmsg">Esta receta no tiene video. Puedes agregar uno de YouTube.</p>';
+  L.forEach((v, j) => { h += CAN_EMBED ? '<button class="vbtn" data-a="vplay" data-j="' + j + '">' + I.play + '<span>' + esc(v[1]) + '</span></button>' : '<a class="vbtn" href="https://www.youtube.com/watch?v=' + esc(v[0]) + '" target="_blank" rel="noopener">' + I.play + '<span>' + esc(v[1]) + '<small style="display:block;font-weight:400;color:var(--mute);font-size:13px">Se abre en YouTube</small></span></a>' });
+  h += '<div class="vact"><button data-a="vchange">' + (S.vids[key] ? 'Cambiar mi video' : 'Agregar mi video') + '</button>' + (S.vids[key] ? '<button data-a="vreset">Quitar mi video</button>' : '') + '</div></div>';
+  return h;
+}
+function openRecipe(id) {
+  const x = R[id]; st.vid = { key: id, list: x.v };
+  let b = '<div class="chips"><span class="chip">' + SLOTN[x.s] + '</span><span class="chip">' + nf(x.k) + ' kcal</span><span class="chip p hi">' + x.p + ' g proteína</span>' + (x.t ? '<span class="chip">' + x.t + ' min</span>' : '') + '</div>';
+  b += vidBlock(id, x.v);
+  b += '<h3>Ingredientes</h3><ul>' + x.ing.map(i => '<li>' + esc(i) + '</li>').join('') + '</ul>';
+  b += '<h3>Preparación</h3><ol>' + x.pasos.map(i => '<li>' + esc(i) + '</li>').join('') + '</ol>';
+  b += '<h3>Si no tienes…</h3><ul>' + x.vr.map(i => '<li>' + esc(i) + '</li>').join('') + '</ul>';
+  b += '<p class="cap">Para cambiar el plato completo, en Hoy toca <b>Cambiar</b>. Las equivalencias por ingrediente están en la pestaña Cambios.</p>';
+  openSheet(x.n, b);
+}
+function openBase(i) {
+  const x = BASES[i], key = 'B' + i; st.vid = { key, list: x.v };
+  let b = '<div class="chips"><span class="chip">Domingo</span><span class="chip">' + x.t + ' min</span></div>' + vidBlock(key, x.v);
+  b += '<h3>Necesitas</h3><ul>' + x.ing.map(t => '<li>' + esc(t) + '</li>').join('') + '</ul><h3>Pasos</h3><ol>' + x.pasos.map(t => '<li>' + esc(t) + '</li>').join('') + '</ol>';
+  openSheet(x.n, b);
+}
+function refreshVid() { if (!st.vid) return; const el = $('vb'); if (el) el.outerHTML = vidBlock(st.vid.key, st.vid.list) }
+const ytId = raw => { const m = String(raw || '').trim().match(/(?:youtu\.be\/|v=|shorts\/|embed\/|live\/)([A-Za-z0-9_-]{11})/) || String(raw || '').trim().match(/^([A-Za-z0-9_-]{11})$/); return m ? m[1] : null };
+function playVid(j) {
+  const L = videosOf(st.vid.key, st.vid.list), v = L[j]; if (!v) return;
+  const src = 'https://www.youtube-nocookie.com/embed/' + v[0] + '?rel=0&modestbranding=1&playsinline=1&autoplay=1';
+  $('vb').innerHTML = '<div class="vfr' + (v[2] ? ' sh' : '') + '"><iframe src="' + src + '" title="' + esc(v[1]) + '" allow="autoplay; encrypted-media; picture-in-picture" allowfullscreen referrerpolicy="strict-origin-when-cross-origin"></iframe></div>' +
+    '<div class="vact"><button data-a="vclose">Cerrar video</button><a href="https://www.youtube.com/watch?v=' + v[0] + '" target="_blank" rel="noopener">Abrir en YouTube</a></div><p class="vmsg">Si el video no carga, ábrelo en YouTube o cámbialo por uno tuyo.</p>';
+}
+
+function openSwap(s) {
+  st.swapSlot = s; const k = st.day, pl = planOf(k), planned = pl[s], cur = mealId(k, s);
+  const ids = Object.keys(R).filter(id => R[id].s === s && id !== 'L').sort((a, b) => R[b].p - R[a].p);
+  let b = '<p class="cap" style="margin-top:0">Plato del plan: <b>' + esc(R[planned].n) + '</b> (' + nf(R[planned].k) + ' kcal, ' + R[planned].p + ' g). Elige el que vas a comer:</p><div class="list">';
+  b += ids.map(id => { const x = R[id], dk = x.k - R[planned].k; return '<button class="row" data-a="swpick" data-id="' + id + '" aria-pressed="' + (id === cur) + '"><span><span class="t1">' + esc(x.n) + (id === planned ? ' (del plan)' : '') + '</span><span class="t2">' + nf(x.k) + ' kcal' + (id !== planned ? ' (' + (dk > 0 ? '+' : '') + dk + ')' : '') + (x.t ? ' · ' + x.t + ' min' : '') + '</span></span><span class="rt"><b>' + x.p + ' g</b>proteína</span></button>' }).join('');
+  b += '</div>';
+  if (s === 'c' && pl.c === 'L') b = '<p class="cap" style="margin-top:0">Hoy es tu comida libre. Si prefieres no usarla, elige una cena del plan:</p><div class="list">' + Object.keys(R).filter(id => R[id].s === 'c' && id !== 'L').sort((a, b) => R[b].p - R[a].p).map(id => '<button class="row" data-a="swpick" data-id="' + id + '" aria-pressed="' + (id === cur) + '"><span><span class="t1">' + esc(R[id].n) + '</span><span class="t2">' + nf(R[id].k) + ' kcal</span></span><span class="rt"><b>' + R[id].p + ' g</b>proteína</span></button>').join('') + '</div>';
+  openSheet('Cambiar ' + SLOTN[s].toLowerCase(), b);
+}
+
+// Ataque de hambre: 3 pasos
+function hungerBody() {
+  const h = st.h;
+  if (h.step === 1) {
+    return '<p class="step">Paso 1 de 3</p><p>Toma un vaso grande de agua o una aromática y espera 10 minutos. Muchas veces el hambre de estrés se pasa sola.</p><div class="timer" id="tmr">10:00</div>' +
+      '<div class="r2"><button class="btn" data-a="hskip">Seguir sin esperar</button><button class="btn pri" data-a="hnext">Ya pasaron</button></div>';
+  }
+  if (h.step === 2) {
+    return '<p class="step">Paso 2 de 3</p><div class="fx"><label for="hesc"><span>¿Cuánta hambre tienes?</span><b id="hesco">' + h.esc + ' / 10</b></label><input class="rng" id="hesc" type="range" min="1" max="10" value="' + h.esc + '"></div>' +
+      '<h3>¿De dónde viene?</h3><div class="opts">' + MOTIVOS.map(m => '<button data-a="hmot" data-m="' + esc(m) + '" aria-pressed="' + (h.mot === m) + '">' + esc(m) + '</button>').join('') + '</div>' +
+      (h.esc < 6 || (h.mot && h.mot !== 'Hambre real') ? '<p class="note warn">Parece más ansiedad que hambre. Prueba 5 minutos de otra cosa: caminar, respirar o salir al balcón.</p>' : '') +
+      '<button class="btn pri big" data-a="hnext2">Siguiente</button>';
+  }
+  return '<p class="step">Paso 3 de 3</p><p>¿Qué vas a comer? Una sola opción; la segunda, solo si sigue el hambre.</p><div class="list">' +
+    '<button class="row" data-a="hfood" data-f="nada" aria-pressed="' + (h.f === 'nada') + '"><span><span class="t1">Nada, se me pasó</span><span class="t2">+5 XP extra por vencerlo</span></span><span class="rt">0 kcal</span></button>' +
+    HUNGER.map(o => '<button class="row" data-a="hfood" data-f="' + o[0] + '" aria-pressed="' + (h.f === o[0]) + '"><span><span class="t1">' + esc(o[1]) + '</span></span><span class="rt">' + o[2] + ' kcal</span></button>').join('') +
+    '</div><button class="btn pri big" data-a="hsave" style="margin-top:10px"' + (h.f ? '' : ' disabled') + '>Guardar</button>';
+}
+function openHunger() { st.h = { step: 1, t0: Date.now(), esc: 6, mot: null, f: null, proto: false }; openSheet('Tengo hambre', hungerBody()); startTimer() }
+function startTimer() {
+  stopTimer(); st.tmr = setInterval(() => {
+    const el = $('tmr'); if (!el || !st.h) return stopTimer();
+    const left = Math.max(0, 600 - Math.floor((Date.now() - st.h.t0) / 1000));
+    el.textContent = Math.floor(left / 60) + ':' + String(left % 60).padStart(2, '0');
+    if (!left) { stopTimer(); el.textContent = 'Listo'; }
+  }, 1000);
+}
+function stopTimer() { if (st.tmr) { clearInterval(st.tmr); st.tmr = null } }
+function rerenderSheet(title, body) { $('shc').innerHTML = '<div class="hd"><h2>' + esc(title) + '</h2><button data-a="close" aria-label="Cerrar">×</button></div>' + body }
+
+function plusBody() {
+  const p = st.p;
+  return '<p class="cap" style="margin-top:0">Úsalo máximo una vez al día: bici de 45 minutos o más, día de fuerza con hambre real, o si estás bajando más de 1 kg por semana.</p><div class="list">' +
+    PLUS.map(o => '<button class="row" data-a="pfood" data-f="' + o[0] + '" aria-pressed="' + (p.f === o[0]) + '"><span><span class="t1">' + esc(o[1]) + '</span><span class="t2">' + o[2] + ' kcal</span></span><span class="rt"><b>' + o[3] + ' g</b>proteína</span></button>').join('') +
+    '</div><h3>¿Por qué?</h3><div class="opts">' + PLUS_MOT.map(m => '<button data-a="pmot" data-m="' + esc(m) + '" aria-pressed="' + (p.mot === m) + '">' + esc(m) + '</button>').join('') + '</div>' +
+    '<button class="btn pri big" data-a="psave"' + (p.f ? '' : ' disabled') + '>Guardar</button>';
+}
+function openPlus() { st.p = { f: null, mot: null }; openSheet('Usar un plus', plusBody()) }
+
+// ===== XP y toasts =====
+let toastT = null;
+function toast(msg) { const t = $('toast'); t.innerHTML = msg; t.classList.add('on'); clearTimeout(toastT); toastT = setTimeout(() => t.classList.remove('on'), 2600) }
+function withXP(k, fn) {
+  const b = dayXP(k), lb = levelOf(totalXP()).n;
+  fn(); save();
+  const a = dayXP(k), la = levelOf(totalXP());
+  render();
+  if (la.n > lb) toast('¡Subiste a nivel ' + la.n + ': ' + esc(la.name) + '!');
+  else if (a > b) toast('<span class="xpb">+' + (a - b) + ' XP</span>' + (cumplido(k) && b < a && a - b >= 15 ? ' · día cumplido' : ''));
+}
+function logDay() { const k = st.day; return editable(k) ? k : today() }
+
+// ===== Eventos =====
+document.addEventListener('click', e => {
+  const b = e.target.closest('[data-a]'); if (!b) { if (e.target.classList.contains('bk')) closeSheet(); return }
+  const a = b.dataset.a, k = st.day;
+  if (b.tagName === 'A') e.preventDefault();
+  switch (a) {
+    case 'tab': st.tab = b.dataset.t; if (st.tab === 'hoy') st.day = st.day || today(); closeSheet(); render(); window.scrollTo(0, 0); break;
+    case 'dprev': st.day = addD(k, -1); render(); break;
+    case 'dnext': st.day = addD(k, 1); render(); break;
+    case 'dtoday': st.day = today(); render(); break;
+    case 'dpick': st.day = b.dataset.k; render(); break;
+    case 'hist': st.day = b.dataset.k; st.tab = 'hoy'; render(); window.scrollTo(0, 0); break;
+    case 'ok': case 'sk': {
+      const s = b.dataset.s; withXP(k, () => { const d = dayOf(k), r = d.m[s], want = a; if (r && r.st === want) delete d.m[s]; else d.m[s] = { st: want }; d.t = Date.now() }); break;
+    }
+    case 'sw': openSwap(b.dataset.s); break;
+    case 'swpick': {
+      const id = b.dataset.id, s = st.swapSlot, pl = planOf(k); closeSheet();
+      withXP(k, () => { const d = dayOf(k); d.m[s] = id === pl[s] ? { st: 'ok' } : { st: 'sw', id }; d.t = Date.now() }); break;
+    }
+    case 'water': { const n = +b.dataset.n; withXP(k, () => { const d = dayOf(k); d.w = (d.w || 0) >= n ? n - 1 : n }); break }
+    case 'xdel': { const i = +b.dataset.i; withXP(k, () => { const d = dayOf(k); d.x.splice(i, 1) }); break }
+    case 'rec': openRecipe(b.dataset.id); break;
+    case 'base': openBase(+b.dataset.i); break;
+    case 'close': closeSheet(); break;
+    case 'filt': st.filt = b.dataset.f; render(); break;
+    case 'sortp': st.sortP = !st.sortP; render(); break;
+    case 'vplay': playVid(+b.dataset.j); break;
+    case 'vclose': refreshVid(); break;
+    case 'vchange': $('vb').innerHTML = '<div class="vchg"><label for="vurl">Pega el enlace del video de YouTube</label><input id="vurl" type="url" inputmode="url" autocomplete="off" placeholder="https://youtu.be/..."><div class="r2"><button class="btn" data-a="vclose">Cancelar</button><button class="btn pri" data-a="vsave">Guardar</button></div></div>'; break;
+    case 'vsave': { const raw = $('vurl').value, id = ytId(raw); if (!id) { toast('Ese enlace no es de un video de YouTube'); return } S.vids[st.vid.key] = { id, s: /shorts\//.test(raw) ? 1 : 0 }; save(); toast('Video guardado'); refreshVid(); break }
+    case 'vreset': delete S.vids[st.vid.key]; save(); refreshVid(); break;
+    case 'hungry': if (!editable(logDay())) { toast('Podrás registrar desde el lunes 7 de diciembre'); break } openHunger(); break;
+    case 'hskip': case 'hnext': st.h.proto = a === 'hnext' && Date.now() - st.h.t0 >= 570000; st.h.step = 2; stopTimer(); rerenderSheet('Tengo hambre', hungerBody()); break;
+    case 'hmot': st.h.mot = b.dataset.m; rerenderSheet('Tengo hambre', hungerBody()); break;
+    case 'hnext2': st.h.step = 3; rerenderSheet('Tengo hambre', hungerBody()); break;
+    case 'hfood': st.h.f = b.dataset.f; rerenderSheet('Tengo hambre', hungerBody()); break;
+    case 'hsave': {
+      const h = st.h, o = HUNGER.find(x => x[0] === h.f), kd = logDay();
+      const rec = { t: 'h', ts: Date.now(), f: h.f, n: o ? o[1] : 'Nada, se me pasó', k: o ? o[2] : 0, p: o ? o[3] : 0, esc: h.esc, mot: h.mot, proto: h.proto };
+      closeSheet(); if (kd !== st.day) st.day = kd; withXP(kd, () => { dayOf(kd).x.push(rec) }); break;
+    }
+    case 'plus': if (!editable(logDay())) { toast('Podrás registrar desde el lunes 7 de diciembre'); break } openPlus(); break;
+    case 'pfood': st.p.f = b.dataset.f; rerenderSheet('Usar un plus', plusBody()); break;
+    case 'pmot': st.p.mot = b.dataset.m; rerenderSheet('Usar un plus', plusBody()); break;
+    case 'psave': {
+      const o = PLUS.find(x => x[0] === st.p.f), kd = logDay(), rec = { t: 'p', ts: Date.now(), f: o[0], n: o[1], k: o[2], p: o[3], mot: st.p.mot };
+      closeSheet(); if (kd !== st.day) st.day = kd; withXP(kd, () => { dayOf(kd).x.push(rec) }); break;
+    }
+    case 'bkcopy': {
+      const txt = JSON.stringify(S);
+      const fb = () => openSheet('Copia de seguridad', '<p class="cap" style="margin-top:0">Copia este texto y guárdalo en una nota.</p><textarea class="ta" id="bkt" readonly>' + esc(txt) + '</textarea>');
+      if (navigator.clipboard?.writeText) navigator.clipboard.writeText(txt).then(() => toast('Copia lista: pégala en una nota'), fb); else fb();
+      break;
+    }
+    case 'bkopen': openSheet('Restaurar copia', '<p class="cap" style="margin-top:0">Pega el texto de tu copia de seguridad. Reemplaza lo que hay en este teléfono.</p><textarea class="ta" id="bkin"></textarea><button class="btn pri big" data-a="bkdo" style="margin-top:8px">Restaurar</button>'); break;
+    case 'bkdo': {
+      try { const r = JSON.parse($('bkin').value); if (!r || typeof r.days !== 'object') throw 0; S = Object.assign({ start: START_DEFAULT, days: {}, vids: {}, v: 1 }, r); save(); closeSheet(); render(); toast('Copia restaurada') }
+      catch (err) { toast('Ese texto no es una copia válida') }
+      break;
+    }
+    case 'bkclear': openSheet('¿Borrar todo?', '<p>Se borran todas tus comidas, ataques de hambre, plus, agua y puntos de este teléfono. No se puede deshacer.</p><div class="r2"><button class="btn" data-a="close">Cancelar</button><button class="btn red" data-a="bkyes">Sí, borrar</button></div>'); break;
+    case 'bkyes': S.days = {}; save(); closeSheet(); render(); toast('Registros borrados'); break;
+  }
+});
+document.addEventListener('input', e => {
+  if (e.target.id === 'q') { st.q = e.target.value; const pos = e.target.selectionStart; render(); const q = $('q'); if (q) { q.focus(); try { q.setSelectionRange(pos, pos) } catch (x) { } } }
+  if (e.target.id === 'hesc') { st.h.esc = +e.target.value; $('hesco').textContent = st.h.esc + ' / 10' }
+});
+document.addEventListener('change', e => { if (e.target.id === 'hesc') rerenderSheet('Tengo hambre', hungerBody()) });
+document.addEventListener('keydown', e => { if (e.key === 'Escape' && st.sheet) closeSheet() });
+
+// Navegación inferior
+$('nav').innerHTML = [['hoy', 'Hoy'], ['rec', 'Recetas'], ['cam', 'Cambios'], ['reg', 'Registro']].map(([t, n]) => '<button data-a="tab" data-t="' + t + '" aria-selected="false">' + I[t] + n + '</button>').join('');
+// Antes del inicio, abre en el día 1 para mostrar el menú
+if (today() < S.start) st.day = S.start;
+render();
+
+</script>
+<script>if('serviceWorker' in navigator&&location.protocol==='https:'&&location.hostname.endsWith('github.io')){navigator.serviceWorker.register('sw.js').catch(()=>{})}</script>
+</body>
+</html>

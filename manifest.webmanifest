@@ -1,0 +1,17 @@
+{
+ "name": "Comer saludable",
+ "short_name": "Comer",
+ "description": "Plan de alimentación de 14 días con recetas, cambios, registro y puntos.",
+ "lang": "es",
+ "start_url": "./",
+ "scope": "./",
+ "display": "standalone",
+ "orientation": "portrait",
+ "background_color": "#12372a",
+ "theme_color": "#12372a",
+ "icons": [
+  {"src": "icon-192.png", "sizes": "192x192", "type": "image/png"},
+  {"src": "icon-512.png", "sizes": "512x512", "type": "image/png"},
+  {"src": "icon-maskable.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable"}
+ ]
+}
